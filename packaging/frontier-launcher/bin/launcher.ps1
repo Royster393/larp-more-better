@@ -662,6 +662,7 @@ function New-NumberSlider($parent, [string]$key, [int]$x, [int]$y, [int]$w, [swi
 }
 function Add-Choice([string]$key, [string]$label, [object[]]$items, [string]$fallback, [string]$hint) {
     $value = Get-Opt $key $fallback
+    if ($key -eq 'movies' -and $value -eq 'intro') { $value = 'off' }
     $list = [System.Collections.Generic.List[object]]::new()
     foreach ($i in $items) { $list.Add($i) }
     $at = -1
@@ -1200,7 +1201,7 @@ $script:col = 0
 Add-Heading 'Start'
 $consoles = @(@('Xbox Series X (best picture, 12 GB+ video memory)', 'x'), @('Xbox Series S (for cards with 8 GB)', 's'))
 $cConsole = Add-Choice '_console' 'Console' $consoles $console 'Which Xbox the game thinks it runs on. Series X: full detail and textures (12 GB+ of video memory). Series S: lower detail for 8 GB cards. Ultrawide and 16:10 sizes need the Series X.'
-Add-Choice 'movies' 'Intro and movies' @(@('Play them (the game''s)', 'off'), @('Skip the intro', 'intro'), @('Skip logos and intros', 'once'), @('Skip every movie', 'all')) 'off' 'Skip the intro: straight to the menu, no later movie skipped. Logos and intros: startup logos and intro only (keeps in-world TVs playing). Every movie: the looping menu backgrounds too, which then stay dark. Controls Bink movie playback.' | Out-Null
+Add-Choice 'movies' 'Startup movies' @(@('On', 'all'), @('Off', 'off'), @('Skip logos and intro', 'once')) 'off' 'Off skips the intro. In-game videos still play.' | Out-Null
 $leftEnd = $script:y
 $script:col = 570; $script:y = $startTop + 26
 Start-Group
@@ -2108,7 +2109,6 @@ Add-Heading 'Ray tracing'
 Add-Choice 'rt_experimental' 'Experimental ray tracing' @(@('Off (recommended default)', 'off'), @('On (Q2+ / full-res Q3)', 'on'), @('Auto (>8 GB NVIDIA = On, <=8 GB = Off)', 'default')) 'off' 'Opt-in Experimental RT (Q2+ 32 SSR/32 probes + full-res Q3 GI). Off by default; enable only if you want experimental Q2+/Q3 RT upgrades.' | Out-Null
 Add-Choice 'rt_ultra' 'RT tuning' @(@('Off (default: the game''s)', 'off'), @('Auto (Crisp)', 'auto'), @('Crisp (2-pass denoiser)', 'crisp'), @('Max (high-end cards)', 'max'), @('Raw (1-frame, for DLSS-RR)', 'raw'), @('RR (DLSS Ray Reconstruction)', 'rr')) 'off' 'RT Ultra reflection/GI denoiser tuning (always-on Q3 NaN and double-free crash guards stay active in every mode).' | Out-Null
 Add-Choice 'rt_gi_ultra' 'Ultra global illumination' @(@('Off (held at High)', 'off'), @('On', 'on')) 'off' 'On lets global illumination run at Ultra (LARP_RT_GI_ULTRA=1). Off holds it at High, which avoids outdoor white fog.' | Out-Null
-Add-Choice 'rr_raw' 'RR raw reflections (Beer)' $onOff 'off' 'Feeds Ray Reconstruction the raw reflection signal. Needs DLSS Ray Reconstruction.' | Out-Null
 Add-Choice 'stream_pool_12g' '12 GB streaming pool' @(@('Auto (>=12 GB = On, <=8 GB / Series S = Off)', 'default'), @('On', 'on'), @('Off (8 GB VRAM safe)', 'off')) 'default' 'Raises streaming pool headroom on detected >=12 GB GPUs; fails closed (Off) on <=8 GB, undetected VRAM, or Series S.' | Out-Null
 Add-Choice 'ui_half' 'Half-resolution HUD / UI' @(@('Default', 'default'), @('Off (full resolution)', 'off')) 'default' 'Off explicitly uses full-resolution UI.' | Out-Null
 Add-Choice 'weather_fix' 'Seasonal weather fix' $onOff 'on' 'Fixes broken seasonal weather transitions while preserving story weather (early chapters 1-3 are naturally dry).' | Out-Null
@@ -2204,7 +2204,7 @@ if ($gameRows.Count -eq 0) {
     $script:page.Controls.Add($vp)
     $script:visualPresetLauncherKeys = @(
         'vignette', 'aim_vignette', 'depth_of_field', 'weather_fix', 'rain_fix', 'hair_tile_shadows', 'aniso_16',
-        'rt_ultra', 'rt_experimental', 'rt_q3_probes', 'rr_rt_blend', 'dlss_preset',
+        'rt_ultra', 'rt_experimental', 'rt_q3_probes', 'dlss_preset',
         'stream_pool_12g', 'ui_half', 'lumasharpen', 'vibrance', 'lens_flare', 'letterbox',
         'dark_edges', 'screen_overlay'
     )
@@ -2689,7 +2689,7 @@ Add-Choice 'dlss_preset' 'DLSS model preset' @(@('Default (M)', 'default'), @('K
 Add-RowChoice 'rr_mode' 'Default follows Upscaler mode.'
 Add-Heading 'DLSS frame generation and Reflex'
 Add-MakerPick 'frame_generator' 'Frame generator' @(@('Default (DLSS / Streamline on NVIDIA, else FSR)', 'default'), @('DLSS / Streamline (NVIDIA)', 'dlss'), @('Skodar (NVIDIA, restart required)', 'skodar')) 'Not DLSS (another maker''s)' 'DLSS uses the backend selected below. Skodar uses its own Streamline swap chain, camera, and HUD-less frame when available. Install Streamline in Setup and restart after selecting Skodar.'
-Add-Choice 'fg_camera' 'FG Camera Mode' @(@('Projection (Default)', 'projection'), @('Synced (GPU)', 'synced'), @('Real (CPU)', 'real')) 'projection' 'Camera data sent to DLSS Frame Generation. Projection avoids pan ghosting; Synced (GPU) uses render-frame matrices to reduce character warble; Real uses legacy CPU camera.' | Out-Null
+Add-Choice 'fg_camera' 'FG Camera Mode' @(@('Real (Default)', 'real'), @('Projection', 'projection')) 'real' 'Camera data sent to DLSS Frame Generation. Real uses the camera each frame was drawn with. Projection leaves camera movement out.' | Out-Null
 Add-Choice 'streamline' 'NVIDIA Streamline FG' @(@('On: through Streamline (default)', 'on'), @('Off: through NGX', 'off')) 'on' 'Runs NVIDIA DLSS Frame Generation via bin\streamline (recommended for Epoch-3). Skodar does not use it.' | Out-Null
 # Skodar replaces this row (it loads Streamline itself): greyed out while Skodar is the frame generator.
 function Update-StreamlineRow {
@@ -3846,7 +3846,7 @@ function Request-Save {
     $saveTimer.Start()
 }
 foreach ($c in @(@($choices.Values) + @($gameChoices.Values))) { $c.Add_SelectedIndexChanged({ Request-Save }) }
-$script:profileOwnedLauncherKeys = @('_console', 'resolution', 'stream_budget', 'kept_textures', 'ui_half', 'rt_experimental', 'rr_rt_blend', 'stream_pool_12g')
+$script:profileOwnedLauncherKeys = @('_console', 'resolution', 'stream_budget', 'kept_textures', 'ui_half', 'rt_experimental', 'stream_pool_12g')
 foreach ($pk in $script:profileOwnedLauncherKeys) {
     if ($choices.Contains($pk)) {
         $choices[$pk].Add_SelectedIndexChanged({ if (-not $script:loading) { $script:userSupersededPreset = $true } })
